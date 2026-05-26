@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>크로시 크로싱 - 3D 길건너 친구들</title>
+    <meta name="description" content="Three.js로 구현한 웹 브라우저용 3D 길건너 친구들 게임입니다. 장애물을 피해 도로와 강을 건너 새로운 기록에 도전해보세요!">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Three.js from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <!-- Game Canvas Container -->
+    <div id="game-container"></div>
+
+    <!-- UI Overlay Wrapper -->
+    <div id="ui-container">
+        
+        <!-- HUD (Always visible during gameplay) -->
+        <div id="hud" class="hidden">
+            <div class="hud-top">
+                <div class="hud-box score-box">
+                    <span class="hud-label">SCORE</span>
+                    <span id="current-score" class="hud-value font-arcade">0</span>
+                </div>
+                <div class="hud-box coins-box">
+                    <span class="hud-label">COINS</span>
+                    <span class="coin-icon">🪙</span>
+                    <span id="hud-coins" class="hud-value font-arcade">0</span>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="hud-actions">
+                <button id="btn-audio-toggle" class="icon-btn" aria-label="음소거 토글">🔊</button>
+                <button id="btn-pause" class="icon-btn" aria-label="일시정지">⏸</button>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="screen-start" class="screen active">
+            <div class="glass-panel main-menu">
+                <h1 class="game-title font-arcade">
+                    <span class="title-crossy">CROSSY</span><br>
+                    <span class="title-crossing">CROSSING</span>
+                </h1>
+                <p class="subtitle">3D 길건너 친구들 어드벤처</p>
+                
+                <div class="high-score-display">
+                    <span>최고 점수: </span>
+                    <span id="best-score" class="font-arcade">0</span>
+                </div>
+
+                <div class="menu-buttons">
+                    <button id="btn-play" class="btn btn-primary font-arcade">게임 시작</button>
+                    <button id="btn-open-shop" class="btn btn-secondary">캐릭터 상점</button>
+                    <button id="btn-open-help" class="btn btn-secondary">도움말</button>
+                </div>
+                
+                <p class="instructions-hint">스페이스바를 누르거나 화면을 탭하여 시작하세요!</p>
+            </div>
+        </div>
+
+        <!-- Character Selection Screen -->
+        <div id="screen-shop" class="screen hidden">
+            <div class="glass-panel shop-panel">
+                <h2 class="panel-title font-arcade">캐릭터 상점</h2>
+                <div class="shop-balance">
+                    <span>보유 코인: </span>
+                    <span class="coin-icon">🪙</span>
+                    <span id="shop-coins" class="font-arcade">0</span>
+                </div>
+
+                <!-- Grid of Characters -->
+                <div id="character-grid" class="character-grid">
+                    <!-- Dynamic insertion via JavaScript -->
+                </div>
+
+                <div class="shop-buttons">
+                    <button id="btn-shop-back" class="btn btn-secondary">뒤로가기</button>
+                    <button id="btn-add-coins" class="btn btn-accent">+ 코인 충전 (테스트용)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Help Screen -->
+        <div id="screen-help" class="screen hidden">
+            <div class="glass-panel help-panel">
+                <h2 class="panel-title font-arcade">도움말</h2>
+                
+                <div class="help-content">
+                    <div class="help-section">
+                        <h3>조작 방법 (PC)</h3>
+                        <ul>
+                            <li><strong>방향키 / WASD</strong>: 앞, 뒤, 왼쪽, 오른쪽 이동</li>
+                            <li><strong>스페이스바</strong>: 앞으로 전진</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="help-section">
+                        <h3>조작 방법 (모바일)</h3>
+                        <ul>
+                            <li><strong>화면 탭</strong>: 앞으로 전진</li>
+                            <li><strong>상/하/좌/우 스와이프</strong>: 해당 방향으로 이동</li>
+                            <li>또는 화면 하단의 가상 방향키 이용 가능</li>
+                        </ul>
+                    </div>
+
+                    <div class="help-section">
+                        <h3>게임 규칙</h3>
+                        <ul>
+                            <li>도로의 <strong>자동차</strong>와 <strong>트럭</strong>을 피하세요.</li>
+                            <li>강에서는 **통나무(Log)**나 <strong>백합 패드</strong>를 밟고 건너야 합니다. 물에 빠지면 게임 오버!</li>
+                            <li>철길의 빨간 신호등이 깜빡이면 <strong>고속 열차</strong>가 지나가니 대기하세요!</li>
+                            <li>한자리에 너무 오래 머물러 있으면 **독수리(Eagle)**가 채어갑니다!</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <button id="btn-help-back" class="btn btn-secondary">뒤로가기</button>
+            </div>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="screen-pause" class="screen hidden">
+            <div class="glass-panel menu-dialog">
+                <h2 class="panel-title font-arcade">일시 정지</h2>
+                <div class="menu-buttons">
+                    <button id="btn-resume" class="btn btn-primary">계속하기</button>
+                    <button id="btn-restart-pause" class="btn btn-secondary">재시작</button>
+                    <button id="btn-quit" class="btn btn-danger">메인 메뉴</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="screen-gameover" class="screen hidden">
+            <div class="glass-panel gameover-panel">
+                <h1 class="gameover-title font-arcade pulse">GAME OVER</h1>
+                
+                <div class="results-container">
+                    <div class="result-row">
+                        <span class="result-label">최종 점수</span>
+                        <span id="final-score" class="result-value font-arcade">0</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">최고 점수</span>
+                        <span id="final-best" class="result-value font-arcade highlight">0</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">획득 코인</span>
+                        <span class="result-value font-arcade"><span class="coin-icon">🪙</span> +<span id="coins-earned">0</span></span>
+                    </div>
+                </div>
+
+                <div class="menu-buttons">
+                    <button id="btn-restart" class="btn btn-primary font-arcade">다시 하기</button>
+                    <button id="btn-gameover-shop" class="btn btn-secondary">캐릭터 상점</button>
+                    <button id="btn-gameover-home" class="btn btn-secondary">메인 메뉴</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Virtual Joystick / Mobile Controls (Visible only on mobile/touch devices) -->
+        <div id="mobile-controls" class="hidden">
+            <button id="ctrl-up" class="ctrl-btn ctrl-up" aria-label="앞으로">▲</button>
+            <div class="ctrl-row-middle">
+                <button id="ctrl-left" class="ctrl-btn ctrl-left" aria-label="왼쪽으로">◀</button>
+                <button id="ctrl-right" class="ctrl-btn ctrl-right" aria-label="오른쪽으로">▶</button>
+            </div>
+            <button id="ctrl-down" class="ctrl-btn ctrl-down" aria-label="뒤로">▼</button>
+        </div>
+
+    </div>
+
+    <!-- Application Script -->
+    <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "crossy-crossing",
+  "version": "1.0.0",
+  "description": "Three.js로 만든 3D 길건너 친구들 게임입니다.",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx http-server -p 3000",
+    "dev": "npx http-server -p 3000"
+  },
+  "keywords": [
+    "crossy",
+    "road",
+    "threejs",
+    "game",
+    "html5"
+  ],
+  "author": "Antigravity",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
